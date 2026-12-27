@@ -22,13 +22,16 @@
 <link rel="stylesheet" href="style.css">
 <script>
 if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-  const page=document.documentElement.classList,show=()=>page.remove('sealed');
+  const page=document.documentElement.classList,show=()=>{page.remove('sealed');history.scrollRestoration='auto'};
   page.add('moves');
-  // first visit: the resume arrives in an envelope (/?envelope shows it again); if anything goes wrong or takes long, the page is simply there
+  // every time the page is loaded or refreshed the resume arrives in an envelope, but not for someone who comes back
+  // from another page or follows a link to one section; if anything goes wrong or takes long, the page is simply there
   try{
-    const line=navigator.connection;
-    if(location.search=='?envelope'||!location.hash&&!localStorage.opened&&!line?.saveData&&!/2g|3g/.test(line?.effectiveType)){
+    const how=performance.getEntriesByType('navigation')[0]?.type;
+    if(how!='back_forward'&&(!location.hash||how=='reload')&&!/2g/.test(navigator.connection?.effectiveType)){
       page.add('sealed');
+      history.scrollRestoration='manual';
+      if(location.hash)history.replaceState(null,'',location.pathname+location.search);
       const script=document.createElement('script');
       script.src='envelope.js';script.onerror=show;document.head.append(script);
       for(const name of['desk.avif','envelope.webp','flap.webp'])new Image().src=name;

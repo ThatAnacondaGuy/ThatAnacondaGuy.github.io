@@ -1,4 +1,4 @@
-// First visit only: the resume lies on the desk in its envelope. A click picks it up, the thread unwinds,
+// Every time the page loads: the resume lies on the desk in its envelope. A click picks it up, the thread unwinds,
 // the flap opens and the page slides out. The paper is a live copy of the top of this page, so once it
 // fills the screen it can be taken away: the page itself lies underneath and looks exactly the same.
 // The first lines of index.html decide whether this file is fetched. Without it the page simply opens.
@@ -16,16 +16,14 @@
 
   const theme = document.querySelector('meta[name=theme-color]'), gold = theme.content, stop = new AbortController();
   let scene;
-  const leave = seen => {
+  const leave = () => {
     stop.abort();
     root.classList.remove('sealed', 'arriving');
     scene?.remove();
     theme.content = gold;
     history.scrollRestoration = 'auto';
-    if (seen) try { localStorage.opened = 1; } catch {}
   };
 
-  history.scrollRestoration = 'manual';
   const picture = name => new Promise((done, failed) => {
     const p = new Image();
     p.onload = () => p.decode().catch(() => {}).then(() => done(p));
@@ -222,10 +220,10 @@
         const stirred = Object.values(paper).map(spring => spring.step(step)).includes(true);
         if (going || stirred) draw(clock);
       } catch (error) {                                                   // never keep the page behind a stuck envelope
-        leave(true);
+        leave();
         throw error;
       }
-      if (clock < END) requestAnimationFrame(tick); else leave(true);
+      if (clock < END) requestAnimationFrame(tick); else leave();
     });
   }
 
