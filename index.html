@@ -34,8 +34,10 @@ if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion:reduce)
       if(location.hash)history.replaceState(null,'',location.pathname+location.search);
       const script=document.createElement('script');
       script.src='envelope.js';script.onerror=show;document.head.append(script);
-      for(const name of['desk.avif','envelope.webp','flap.webp'])new Image().src=name;
-      setTimeout(show,2200);
+      for(const name of['desk.avif','envelope.webp','flap.webp','tag.svg'])new Image().src=name;
+      // a tab opened in the background waits with the envelope until someone looks at it
+      const limit=()=>document.hidden?document.addEventListener('visibilitychange',limit,{once:true}):setTimeout(show,2200);
+      limit();
     }
   }catch{show()}
 }
@@ -260,7 +262,7 @@ if('IntersectionObserver'in window&&!matchMedia('(prefers-reduced-motion:reduce)
 <footer id="contact">
   <div>
     <h2>Contact</h2>
-    <p class="mail"><a href="mailto:thatanacondaguy.ai@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8l8 5 8-5v10zm-8-7L4 6h16l-8 5z"/></svg>thatanacondaguy.ai@gmail.com</a></p>
+    <p class="mail"><a href="mailto:thatanacondaguy.ai@gmail.com" aria-label="Email thatanacondaguy.ai@gmail.com"><svg viewBox="-125 -148 2353 266" aria-hidden="true"><clipPath id="lips"><rect x="-160" y="-150" width="160.5" height="300"/></clipPath><g clip-path="url(#lips)"><path class="flick" d="M0 -12H-55.0L-105.5 -62.5L-122.5 -45.5L-77.0 0L-122.5 45.5L-105.5 62.5L-55.0 12H0z"/></g><path fill-rule="evenodd" d="M0 -24.1A24 24 0 0 1 7 -41L101 -135A24 24 0 0 1 117.9 -142H1943V112H87.9A24 24 0 0 1 71 105L7 41A24 24 0 0 1 0 24.1zM1976 -142H2009V112H1976zM2020 -142H2031V112H2020zM2064 -142H2097V112H2064zM2130 -142H2141V112H2130zM2174 -142H2185V112H2174zM2196 -142H2202A24 24 0 0 1 2226 -118V88A24 24 0 0 1 2202 112H2196zM0 -12H220L196 12H0zM104.1 -94.5H183.9A44 44 0 0 1 144 -32A44 44 0 0 1 104.1 -94.5zM135 -88.2A39.2 39.2 0 0 1 135 -38.2A39.2 39.2 0 0 1 135 -88.2z"/><text x="260" y="35.5">that<tspan>anaconda</tspan>guy.ai@gmail.com</text></svg></a></p>
   </div>
   <div class="mini" aria-hidden="true"><i></i></div>
   <div class="phone">

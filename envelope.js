@@ -33,7 +33,7 @@
   });
   const parsed = new Promise(done => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', done) : done());
   // if this takes too long, index.html has shown the page by now and the envelope stays away
-  Promise.all([picture('desk.avif'), picture('envelope.webp'), picture('flap.webp'), document.fonts.load('800 60px "Hanken Grotesk"'), parsed])
+  Promise.all([picture('desk.avif'), picture('envelope.webp'), picture('flap.webp'), picture('tag.svg').catch(() => {}), document.fonts.load('800 60px "Hanken Grotesk"'), parsed])
     .then(([desk, envelope]) => root.classList.contains('sealed') ? arrive(desk, envelope) : leave())
     .catch(() => leave());
 
@@ -44,7 +44,7 @@
     scene.innerHTML = `<canvas class="env-haze" width="540" height="342"></canvas><i class="env-cast"></i><i class="env-contact"></i>
       <div class="env-back"><div class="env-inner"></div></div>
       <div class="env-letter" inert></div>
-      <div class="env-front"><div class="env-lip"><div class="env-pocket"></div></div><i class="env-shade"></i><i class="env-under"></i><div class="env-flap"></div><canvas></canvas></div>`;
+      <div class="env-front"><div class="env-lip"><div class="env-pocket"></div></div><i class="env-shade"></i><i class="env-under"></i><div class="env-flap"></div><i class="env-tag"></i><i class="env-tag"></i><canvas></canvas></div>`;
     const [haze, cast, contact, back, letter, front] = scene.children, inner = back.firstChild, flap = front.querySelector('.env-flap'), shade = front.querySelector('.env-shade'), under = front.querySelector('.env-under');
     desk.className = 'env-wood';
     scene.prepend(desk);
@@ -113,7 +113,7 @@
     };
     const paper = { lift: spring(120, 16), nod: spring(110, 14), yaw: spring(110, 14), turn: spring(130, 7), tail: spring(75, 3) };
 
-    const rope = thread(front.lastChild);
+    const rope = thread(front.lastChild, front.querySelectorAll('.env-tag'));
     const draw = t => {
       const up = swift(part(t, LIFT)), pull = part(t, THREAD), busy = Math.sin(Math.PI * pull);
       const loose = 1 - up, raise = paper.lift.at * loose, nod = paper.nod.at * loose, yaw = paper.yaw.at * loose;   // the stirring ends as it is picked up
@@ -228,12 +228,13 @@
   }
 
   // The thread. It is wound round the two buttons in a loop and a figure eight; its loose end is led round
-  // them the other way, so one strand after the other comes off, and then hangs down as in the picture.
-  function thread(canvas) {
-    const LEFT = -90, TOP = -210, A = [323.5, 139], B = [323.5, 287.5], POST = 27, DISC = 39.4, c = canvas.getContext('2d');
+  // them the other way, so one strand after the other comes off, and then hangs down. A small tag is tied to that end:
+  // it lies on the envelope, and is swung round with the thread. It comes twice, first as its own shadow.
+  function thread(canvas, [tagShade, tag]) {
+    const LEFT = -170, TOP = -270, WIDE = 910, TALL = 960, TIED = [15.8, 46.8], SLACK = 62, A = [323.5, 139], B = [323.5, 287.5], POST = 27, DISC = 39.4, c = canvas.getContext('2d');
     const STRANDS = [[300.5, 287, 300.5, 139], [347.6, 139, 347.6, 287], [295.5, 288, 350, 146], [297, 146, 352, 288]];
     // for each turn: the button it swings round, the direction it starts from and ends at (90 is down), the side it leaves the button, its length before and after
-    const TURNS = [[B, 31.8, 68.8, 0, 102, 90], [A, 68.8, 291.1, 90, 231, 150], [B, 291.1, 90, -90, 291, 210], [A, 90, -90, -90, 358, 280], [B, -90, -270, -90, 428, 353]];
+    const TURNS = [[B, 31.8, 68.8, 0, 102, 90], [A, 68.8, 291.1, 90, 231, 150], [B, 291.1, 90, -90, 291, 210], [A, 90, -90, -90, 358, 280], [B, -90, -270, -90, 428, 290]];
     const KNOT = [304.5, 316], HANG = [[306.4, 331], [310.1, 355], [314, 379], [317.1, 403], [319.4, 427], [319.1, 451], [316.8, 475], [314.4, 499], [312.6, 523], [312, 547], [312.9, 571], [313.8, 595], [314.3, 619], [314.8, 643], [314.9, 666]];
     const bends = HANG.map(([x, y], i) => { const [a, b] = HANG[i - 1] || KNOT; return Math.atan2(y - b, x - a) / RAD - 90; });
     const way = TURNS.map(([, from, to]) => Math.abs(to - from)), all = way.reduce((a, b) => a + b), LAST = .22, LAG = .075;
@@ -269,7 +270,7 @@
     return {
       fit(k) {
         scale = Math.min(k, 2.4);
-        canvas.width = 830 * scale; canvas.height = 900 * scale;
+        canvas.width = WIDE * scale; canvas.height = TALL * scale;
         done = false;
       },
       draw(t, time, sway = 0) {
@@ -277,9 +278,10 @@
         if (done && sway === swung && (over || t <= 0)) return;           // nothing moves
         done = over || t <= 0; swung = sway;
         const d = q < 1 ? gone(q) : all, i = q < 1 ? turnAt(d) : TURNS.length - 1, [button, , , side, long, short] = TURNS[i];
-        const p = q < 1 ? (d - starts[i]) / way[i] : 1, now = direction(t, time), length = mix(long, short, p), hang = i === 4 ? soft(p) : 0;
+        const p = q < 1 ? (d - starts[i]) / way[i] : 1, now = direction(t, time), tight = mix(long, short, p), hang = i === 4 ? soft(p) : 0;
+        const lying = 1 - soft(Math.min(Math.max(t / .3, 0), 1));          // the thread droops with the tag until it is pulled
         c.setTransform(scale, 0, 0, scale, -LEFT * scale, -TOP * scale);
-        c.clearRect(LEFT, TOP, 830, 900);
+        c.clearRect(LEFT, TOP, WIDE, TALL);
         c.lineCap = 'round'; c.lineJoin = 'round';
 
         STRANDS.slice(0, 4 - i).forEach(([x0, y0, x1, y1]) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); stroke(0); });
@@ -292,26 +294,34 @@
         const at = (now + side) * RAD;
         let x = i ? button[0] + POST * Math.cos(at) : mix(330, 349, p), y = i ? button[1] + POST * Math.sin(at) : mix(280, 281, p);
         if (i === 4) { const w = soft(Math.min(Math.max((-90 - now) / 56, 0), 1)); x = mix(x, KNOT[0], w); y = mix(y, KNOT[1], w); }
-        const points = [[x, y]], n = HANG.length;
+        const points = [[x, y]], n = HANG.length, length = tight + SLACK * (1 - hang);
         for (let j = 0; j < n; j++) {
-          const a = (direction(t - LAG * j / n, time) + hang * bends[j] + sway * (j + 1) / n) * RAD;
+          const a = (direction(t - LAG * j / n, time) + hang * bends[j] + lying * 54 * (j + 1) / n + sway * (j + 1) / n) * RAD;
           points.push([x += Math.cos(a) * length / n, y += Math.sin(a) * length / n]);
         }
         c.save();
         c.beginPath();
-        c.rect(LEFT, TOP, 830, 900);
+        c.rect(LEFT, TOP, WIDE, TALL);
         c.arc(...button, DISC, 0, 7);
         c.clip('evenodd');
         line(points);
         stroke(t > 0 ? Math.sin(Math.PI * Math.min(t / (time + .35), 1)) : 0);
         c.restore();
-        const [ex, ey] = points.at(-1), [fx, fy] = points.at(-2), l = Math.hypot(ex - fx, ey - fy), ux = (ex - fx) / l, uy = (ey - fy) / l;
-        c.fillStyle = '#1c1b18';                                          // the little knot at its end
+        // the tag follows the end of the thread, later still, and the thread is tied round the snake's tongue
+        const [ex, ey] = points.at(-1), turn = direction(t - LAG * 1.6, time) + hang * bends[n - 1] + lying * 43 + sway * 1.5;
+        const ux = Math.cos(turn * RAD), uy = Math.sin(turn * RAD), up = t > 0 ? Math.sin(Math.PI * Math.min(t / (time + .35), 1)) : 0;
+        const lay = (el, dx, dy) => { el.style.transform = `translate(${ex + dx - TIED[0]}px,${ey + dy - TIED[1]}px) rotate(${turn}deg)`; };
+        lay(tag, 0, 0);
+        lay(tagShade, 3 + 11 * up, 5 + 20 * up);
+        tagShade.style.opacity = .5 - .2 * up;
+        c.strokeStyle = '#1c1b18'; c.lineWidth = 4.2; c.setLineDash([]);
         c.beginPath();
-        c.moveTo(ex - ux * 7 - uy * 1.9, ey - uy * 7 + ux * 1.9);
-        c.lineTo(ex + ux * 2 - uy * 3.8, ey + uy * 2 + ux * 3.8);
-        c.lineTo(ex + ux * 2 + uy * 3.8, ey + uy * 2 - ux * 3.8);
-        c.lineTo(ex - ux * 7 + uy * 1.9, ey - uy * 7 - ux * 1.9);
+        c.moveTo(ex, ey); c.lineTo(ex + ux * 6, ey + uy * 6);
+        c.moveTo(ex + ux * 6 - uy * 4.6, ey + uy * 6 + ux * 4.6); c.lineTo(ex + ux * 6 + uy * 4.6, ey + uy * 6 - ux * 4.6);
+        c.stroke();
+        c.fillStyle = '#1c1b18';
+        c.beginPath();
+        c.arc(ex, ey, 4.4, 0, 7);
         c.fill();
       }
     };
