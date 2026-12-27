@@ -82,7 +82,7 @@
 }
 
 // ID cards: each hangs from its strap, so a touch sets it swinging
-if (moves) all('.pass').forEach(pass => {
+if (moves) all('.pass, .hang').forEach(pass => {
   let angle = 0, speed = 0, x, last, swinging = false;
   const swing = now => {
     const dt = Math.min(.032, Math.max(0, now - last) / 1000);
@@ -116,6 +116,18 @@ if (moves) all('.pass').forEach(pass => {
   $('.phone').prepend(bar);
   tick();
   document.addEventListener('visibilitychange', show);  // a sleeping computer forgets to tick
+}
+
+// the tiny me beside the phone points at the mail address, wherever that is on this screen
+{
+  const mini = $('.mini'), footer = $('footer'), mail = $('.mail a'), straight = 24.3;   // how steep the arm is in the picture
+  const aim = () => {
+    const x = mini.offsetLeft + mini.offsetWidth * .38, y = mini.offsetTop + mini.offsetHeight * .481;   // the shoulder
+    const across = x - (mail.offsetLeft + mail.offsetWidth * .6), up = y - (mail.offsetTop + mail.offsetHeight / 2);
+    mini.style.setProperty('--aim', Math.min(16, Math.max(-26, Math.atan2(up, across) * 180 / Math.PI - straight)).toFixed(1) + 'deg');
+  };
+  new ResizeObserver(aim).observe(footer);
+  new IntersectionObserver(([e]) => mini.classList.toggle('still', !e.isIntersecting)).observe(footer);
 }
 
 // photo board: a print can be picked up and pinned somewhere else. On a touch screen, hold it for a moment first
